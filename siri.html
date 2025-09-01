@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Birthday Adventure for Siri!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #000;
+            color: #fff;
+            overflow: hidden;
+            transition: background-color 1s ease;
+        }
+        .body-lit { background-color: #0c0a1a; }
+        .font-dancing { font-family: 'Dancing Script', cursive; }
+        .font-game { font-family: 'Press+Start+2P', cursive; }
+
+        .story-section {
+            min-height: 100vh; width: 100vw; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center; padding: 2rem;
+            position: fixed; top: 0; left: 0; opacity: 0; visibility: hidden;
+            transform: scale(0.95); transition: opacity 0.6s ease, visibility 0.6s ease, transform 0.6s ease;
+            z-index: 10;
+        }
+        .story-section.active { opacity: 1; visibility: visible; z-index: 30; transform: scale(1); }
+        .action-button {
+             background-color: #8b5cf6; color: white; font-family: 'Press Start 2P', cursive;
+             padding: 1rem 2rem; border-radius: 9999px; box-shadow: 0 5px 15px rgba(139, 92, 246, 0.5);
+             transition: all 0.3s ease; cursor: pointer; border: none; text-transform: uppercase; font-size: 0.8rem;
+        }
+        .action-button:hover { transform: scale(1.1); box-shadow: 0 8px 25px rgba(139, 92, 246, 0.8); }
+        .action-button:disabled { background-color: #a78bfa; cursor: not-allowed; opacity: 0.7; }
+        
+        @keyframes twinkle { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+        @keyframes float-up-item { 0% { opacity: 0; transform: translateY(50px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes float-up-balloon { 0% { transform: translateY(110vh) rotate(0deg); } 100% { transform: translateY(-20vh) rotate(720deg); } }
+        @keyframes cake-in { 0% { transform: scale(0.2) rotate(-180deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+        @keyframes candle-glow { 0%, 100% { filter: drop-shadow(0 0 5px #fef08a) brightness(1); } 50% { filter: drop-shadow(0 0 15px #fef08a) brightness(1.5); } }
+        @keyframes card-glow { 0%, 100% { box-shadow: 0 0 25px rgba(236, 72, 153, 0.4); } 50% { box-shadow: 0 0 50px rgba(236, 72, 153, 0.8); } }
+        @keyframes light-on { 0% { transform: scale(0); opacity: 0.5; } 100% { transform: scale(4); opacity: 0; } }
+        @keyframes hang-banner { to { transform: translateX(-50%) translateY(0) rotate(-3deg); } }
+        @keyframes firework-explode {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+
+        #light-effect {
+            position: fixed; top: 50%; left: 50%; width: 100vmin; height: 100vmin;
+            background: radial-gradient(circle, rgba(255,249,219,0.3) 0%, rgba(255,249,219,0) 70%);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            pointer-events: none;
+        }
+        #light-effect.on { animation: light-on 1s ease-out forwards; }
+
+
+        .birthday-banner {
+            position: fixed;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-200%) rotate(-3deg);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            padding: 1rem 1.5rem;
+            background: linear-gradient(45deg, #f9a8d4, #c084fc, #818cf8);
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.25rem;
+            text-shadow: 3px 3px 0px #6d28d9;
+            z-index: 20;
+            border: 4px solid white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            transform-origin: center center;
+            animation: hang-banner 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transition: opacity 0.5s ease;
+        }
+
+        .firework {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .firework::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            animation: firework-explode 2.5s ease-out forwards;
+        }
+
+
+        /* --- Game 1: Simon Says --- */
+        .simon-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        .simon-button { width: 100px; height: 100px; border-radius: 1rem; cursor: pointer; transition: all 0.2s ease; }
+        .simon-button.active { transform: scale(1.1); filter: brightness(1.5); box-shadow: 0 0 20px currentColor; }
+        #simon-red { background-color: #ef4444; } #simon-blue { background-color: #3b82f6; }
+        #simon-green { background-color: #22c55e; } #simon-yellow { background-color: #eab308; }
+
+        /* --- Game 2: Memory Match --- */
+        #memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; perspective: 1000px; }
+        .memory-card { width: 80px; height: 100px; position: relative; transform-style: preserve-3d; transition: transform 0.6s; cursor: pointer; }
+        .memory-card.flipped { transform: rotateY(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; display: flex; justify-content: center; align-items: center; border-radius: 0.5rem; overflow: hidden; }
+        .card-front { background-color: #4f46e5; font-size: 2.5rem; }
+        .card-back { background-color: #a78bfa; transform: rotateY(180deg); }
+        .card-back img { width: 100%; height: 100%; object-fit: cover; }
+        .memory-card.matched { pointer-events: none; }
+
+        /* --- Cake & Candles --- */
+        #cake-container, #cake-container-2, #cake-container-3 { position: relative; }
+        #cake-graphic { font-size: 15rem; animation: cake-in 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .candle { position: absolute; font-size: 4rem; transition: opacity 0.5s ease, filter 0.5s ease; animation: candle-glow 1s infinite; }
+        .candle.out { animation: none; filter: brightness(0.5); }
+        #candle1 { top: -20px; left: 45%; }
+        #candle2 { top: -20px; left: 55%; transform: rotate(10deg); }
+
+        /* --- Final Message Photos --- */
+        .photo-marquee { width: 100%; overflow: hidden; margin-top: 1.5rem; }
+        .photo-marquee-inner { display: flex; width: 200%; animation: scroll-left 40s linear infinite; }
+        .photo-item { flex-shrink: 0; width: 8rem; height: 8rem; border-radius: 1rem; border: 3px solid white; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3); margin: 0 0.5rem; }
+
+    </style>
+</head>
+<body>
+    <div id="light-effect"></div>
+    <div id="stars-container" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 opacity-0 transition-opacity duration-1000"></div>
+    <div id="persistent-decorations" class="fixed top-0 left-0 w-full h-full pointer-events-none z-10"></div>
+
+    <!-- CHAPTERS -->
+    <div id="adventure-container">
+        <!-- 0. Intro -->
+        <section id="chapter-0" class="story-section active">
+             <h1 class="font-dancing text-6xl md:text-8xl mb-4">A Birthday Adventure!</h1>
+             <p class="text-xl mb-8 max-w-lg">Hey Siri! To celebrate your special day, you're going to prepare your own surprise party by playing a game. Complete each chapter to bring the celebration to life.</p>
+             <button class="action-button" data-action="start-adventure">Start the Adventure</button>
+        </section>
+
+        <!-- 1. Simon Says Game -->
+        <section id="chapter-1" class="story-section">
+            <h2 class="font-game text-2xl mb-2">Chapter 1: Let there be light!</h2>
+            <p id="simon-status" class="text-xl mb-6">First things first, we need to turn on the lights. Memorize the sequence to power up the party!</p>
+            <div class="simon-container mb-6">
+                <div class="simon-button" id="simon-green" data-color="green"></div>
+                <div class="simon-button" id="simon-red" data-color="red"></div>
+                <div class="simon-button" id="simon-yellow" data-color="yellow"></div>
+                <div class="simon-button" id="simon-blue" data-color="blue"></div>
+            </div>
+            <button id="start-simon" class="action-button" data-action="start-simon">Start</button>
+        </section>
+
+        <!-- 2. Play Music -->
+        <section id="chapter-2" class="story-section">
+            <h2 class="font-game text-2xl mb-4">Chapter 2: Set the Mood</h2>
+            <p class="text-xl mb-8">A party isn't a party without music. Find the right tune!</p>
+            <button class="action-button" data-action="music">Play Music</button>
+        </section>
+
+        <!-- 3. Memory Match Game -->
+        <section id="chapter-3" class="story-section">
+            <h2 class="font-game text-2xl mb-2">Game 2: Decorator Duty</h2>
+            <p id="memory-status" class="text-xl mb-6">Match your pictures to decorate! Moves: <span id="memory-moves">0</span></p>
+            <div id="memory-grid" class="mb-6"></div>
+            <button id="start-memory" class="action-button" data-action="start-memory">Start</button>
+        </section>
+
+        <!-- 4. Balloons & Confetti -->
+        <section id="chapter-4" class="story-section">
+             <h2 class="font-game text-2xl mb-4">Chapter 4: The Fun Stuff</h2>
+             <p class="text-xl mb-8">Time to add some festive flair!</p>
+             <button class="action-button" data-action="balloons">Release Balloons & Confetti</button>
+        </section>
+
+        <!-- 5. Cake -->
+        <section id="chapter-5" class="story-section">
+             <h2 class="font-game text-2xl mb-4">Chapter 5: Sweet Surprise</h2>
+             <p class="text-xl mb-8">What has candles but cannot see? Solve the riddle!</p>
+             <input id="riddle-input" type="text" placeholder="Your answer..." class="text-center bg-gray-700 rounded-lg p-2 font-game text-sm mb-4">
+             <button class="action-button" data-action="solve-riddle">Submit</button>
+        </section>
+
+        <!-- 6. Light Candles -->
+        <section id="chapter-6" class="story-section">
+             <div id="cake-container" class="mb-8"></div>
+             <p class="text-xl mb-8">It's not a birthday cake without a little fire!</p>
+             <button class="action-button" data-action="candles">Light the candles</button>
+        </section>
+
+        <!-- 7. Blow Out Candles Game -->
+        <section id="chapter-7" class="story-section">
+            <div id="cake-container-2" class="mb-8" style="position: relative;"></div>
+            <p id="blowout-status" class="text-xl mb-4">Make a wish! Click the button as fast as you can to blow out the candles!</p>
+            <div class="w-full max-w-sm bg-gray-700 rounded-full h-8 mb-4 border-2 border-white/50">
+                <div id="breath-meter" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full transition-all duration-100 ease-linear" style="width: 0%"></div>
+            </div>
+            <button id="blow-button" class="action-button text-2xl" data-action="blow-candle-click">BLOW!</button>
+        </section>
+
+        <!-- 8. Cut the Cake -->
+        <section id="chapter-8" class="story-section">
+             <div id="cake-container-3" class="mb-8" style="position: relative;"></div>
+             <p class="text-xl mb-8">Let's eat! Drag the knife to cut a slice.</p>
+             <div id="knife" class="text-5xl cursor-pointer" style="position: absolute; top: 40%; left: 30%;">🔪</div>
+        </section>
+        
+        <!-- 9. Final Message -->
+        <section id="chapter-9" class="story-section">
+            <div class="relative z-10 p-6 md:p-8 bg-black bg-opacity-60 rounded-3xl backdrop-blur-lg border border-purple-500/30 w-full max-w-2xl" style="animation: card-glow 4s infinite linear, float-up-item 1s ease-out;">
+                <div class="absolute -top-16 -right-10 transform rotate-12"><span class="text-9xl font-black text-pink-500/70" style="text-shadow: 0 0 20px #ec4899;">21</span></div>
+                <h1 class="font-dancing text-6xl md:text-8xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-500 mb-4">Happy Birthday, Siri!</h1>
+                <p class="text-md md:text-lg text-gray-300 max-w-md mx-auto">Wishing you a day filled with love, laughter, and unforgettable moments. Cheers to 21 years of you being awesome!</p>
+                <div class="photo-marquee">
+                   <div class="photo-marquee-inner">
+                        <!-- Images are duplicated for a seamless loop -->
+                        <img src="https://ignitesms.com/media/siri1.jpeg" class="photo-item" alt="Photo of Siri 1" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri2.jpeg" class="photo-item" alt="Photo of Siri 2" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri3.jpeg" class="photo-item" alt="Photo of Siri 3" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri4.jpeg" class="photo-item" alt="Photo of Siri 4" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri5.jpeg" class="photo-item" alt="Photo of Siri 5" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri1.jpeg" class="photo-item" alt="Photo of Siri 1" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri2.jpeg" class="photo-item" alt="Photo of Siri 2" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri3.jpeg" class="photo-item" alt="Photo of Siri 3" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri4.jpeg" class="photo-item" alt="Photo of Siri 4" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                        <img src="https://ignitesms.com/media/siri5.jpeg" class="photo-item" alt="Photo of Siri 5" onerror="this.onerror=null;this.src='https://placehold.co/128x128/ec4899/ffffff?text=Siri';">
+                   </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const adventureContainer = document.getElementById('adventure-container');
+        const starsContainer = document.getElementById('stars-container');
+        const decorContainer = document.getElementById('persistent-decorations');
+        let currentChapter = 0;
+        let audioContext;
+        let fireworksInterval;
+        let musicLoopTimeout; // To hold the music loop
+
+        const goToChapter = (chapter) => {
+            document.querySelector('.story-section.active').classList.remove('active');
+            const banner = document.querySelector('.birthday-banner');
+            if (banner) {
+                banner.style.opacity = chapter === 9 ? '0' : '1';
+            }
+            setTimeout(() => {
+                document.getElementById(`chapter-${chapter}`).classList.add('active');
+                currentChapter = chapter;
+                if (chapter === 7) blowoutGame.start();
+            }, 600);
+        };
+        
+        // --- SOUND ---
+        const playNote = (freq, dur, delay=0) => {
+            if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioContext.currentTime + delay);
+            gain.gain.setValueAtTime(0.5, audioContext.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + delay + dur);
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.start(audioContext.currentTime + delay);
+            osc.stop(audioContext.currentTime + delay + dur);
+        };
+
+        const getTotalMelodyDuration = () => {
+            const durations = [0.35, 0.1, 0.45, 0.45, 0.45, 0.7, 0.1, 0.35, 0.1, 0.45, 0.45, 0.45, 0.7];
+            return durations.reduce((sum, dur) => sum + dur + 0.05, 0) * 1000; // in milliseconds
+        };
+
+        const playHappyBirthday = () => {
+            const notes = [261.63, 261.63, 293.66, 261.63, 349.23, 329.63, 0, 261.63, 261.63, 293.66, 261.63, 392.00, 349.23];
+            const durations = [0.35, 0.1, 0.45, 0.45, 0.45, 0.7, 0.1, 0.35, 0.1, 0.45, 0.45, 0.45, 0.7];
+            let time = 0;
+            for(let i=0; i<notes.length; i++) {
+                if(notes[i] !== 0) playNote(notes[i], durations[i], time);
+                time += durations[i] + 0.05;
+            }
+        };
+
+        const playHappyBirthdayLoop = () => {
+            playHappyBirthday();
+            const totalDuration = getTotalMelodyDuration();
+            musicLoopTimeout = setTimeout(playHappyBirthdayLoop, totalDuration + 500); // Loop with a small pause
+        };
+
+        // --- VISUALS ---
+        const createStar = () => {
+            const star = document.createElement('div');
+            star.className = 'absolute rounded-full';
+            const size = Math.random() * 2;
+            star.style.width = `${size}px`; star.style.height = `${size}px`;
+            star.style.left = `${Math.random() * 100}%`; star.style.top = `${Math.random() * 100}%`;
+            star.style.backgroundColor = `rgba(255, 255, 255, ${Math.random() * 0.5 + 0.3})`;
+            star.style.animation = `twinkle ${Math.random() * 5 + 3}s linear infinite alternate`;
+            starsContainer.appendChild(star);
+        };
+        const createFirework = () => {
+            const x = (Math.random() * 80 + 10) + 'vw';
+            const y = (Math.random() * 40 + 10) + 'vh';
+            const numParticles = 50; 
+            const hue = Math.random() * 360;
+
+            for (let i = 0; i < numParticles; i++) {
+                let particle = document.createElement('div');
+                particle.className = 'firework';
+                particle.style.left = x;
+                particle.style.top = y;
+                
+                let angle = Math.random() * 360;
+                let speed = Math.random() * 200 + 200; // Increased radius
+                
+                particle.style.setProperty('--hue', hue);
+                
+                let transform = `rotate(${angle}deg) translateX(${speed}px) scale(0)`;
+                
+                particle.style.transition = 'transform 2.5s ease-out';
+                particle.style.backgroundColor = `hsl(${hue}, 100%, 50%)`;
+                
+                decorContainer.appendChild(particle);
+                
+                setTimeout(() => {
+                    particle.style.transform = transform;
+                    particle.style.opacity = 0;
+                }, 10);
+
+                setTimeout(() => {
+                    particle.remove();
+                }, 2500);
+            }
+        };
+        const createConfettiBurst = () => {
+            for(let i=0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.innerHTML = '🎉';
+                confetti.style.position = 'fixed';
+                confetti.style.fontSize = `${Math.random() * 2 + 1}rem`;
+                confetti.style.left = '50%';
+                confetti.style.top = '50%';
+                confetti.style.zIndex = 100;
+                confetti.style.transition = 'transform 1s ease-out, opacity 1s ease-out';
+                const angle = Math.random() * 360;
+                const distance = Math.random() * 50 + 50;
+                confetti.style.transform = `translate(-50%, -50%) rotate(${angle}deg) translate(${distance}vmin)`;
+                confetti.style.opacity = '0';
+                decorContainer.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 1000);
+            }
+        };
+        const createBalloons = () => {
+            const balloons = ['🎈', '🎊'];
+            for(let i=0; i<10; i++){
+                const balloon = document.createElement('div');
+                balloon.innerHTML = balloons[i%2];
+                balloon.style.position = 'fixed';
+                balloon.style.fontSize = `${Math.random() * 3 + 2}rem`;
+                balloon.style.left = `${Math.random() * 90}vw`;
+                balloon.style.zIndex = 15;
+                balloon.style.animation = `float-up-balloon ${Math.random() * 5 + 5}s ease-in forwards`;
+                decorContainer.appendChild(balloon);
+                setTimeout(() => balloon.remove(), 10000);
+            }
+        };
+
+        // --- GAME 1: SIMON SAYS ---
+        const simon = {
+            buttons: document.querySelectorAll('.simon-button'),
+            status: document.getElementById('simon-status'),
+            sequence: [],
+            playerSequence: [],
+            level: 0,
+            canClick: false,
+            colors: ['green', 'red', 'yellow', 'blue'],
+
+            start() {
+                this.sequence = []; this.playerSequence = []; this.level = 0;
+                document.getElementById('start-simon').style.display = 'none';
+                this.nextLevel();
+            },
+            nextLevel() {
+                this.level++;
+                this.status.textContent = `Level ${this.level}`;
+                this.playerSequence = [];
+                this.canClick = false;
+                this.sequence.push(this.colors[Math.floor(Math.random() * 4)]);
+                this.playSequence();
+            },
+            playSequence() {
+                let i = 0;
+                const interval = setInterval(() => {
+                    this.lightUp(this.sequence[i]);
+                    i++;
+                    if (i >= this.sequence.length) {
+                        clearInterval(interval);
+                        this.canClick = true;
+                        this.status.textContent = 'Your turn!';
+                    }
+                }, 800);
+            },
+            lightUp(color) {
+                const button = document.querySelector(`.simon-button[data-color="${color}"]`);
+                button.classList.add('active');
+                setTimeout(() => button.classList.remove('active'), 400);
+            },
+            playerClick(color) {
+                if (!this.canClick) return;
+                this.lightUp(color);
+                this.playerSequence.push(color);
+                const index = this.playerSequence.length - 1;
+                if (this.playerSequence[index] !== this.sequence[index]) {
+                    this.status.textContent = 'Wrong! Try again.';
+                    setTimeout(() => this.start(), 1500);
+                    return;
+                }
+                if (this.playerSequence.length === this.sequence.length) {
+                    if (this.level >= 3) { // Win condition
+                        this.status.textContent = 'You did it!';
+                        document.body.classList.add('body-lit');
+                        document.getElementById('light-effect').classList.add('on');
+                        setTimeout(() => {
+                           starsContainer.style.opacity = '1';
+                           for (let i = 0; i < 100; i++) createStar();
+                        }, 500);
+                        setTimeout(() => goToChapter(2), 1500);
+                    } else {
+                        setTimeout(() => this.nextLevel(), 1000);
+                    }
+                }
+            }
+        };
+        document.querySelector('.simon-container').addEventListener('click', e => {
+            if (e.target.classList.contains('simon-button')) simon.playerClick(e.target.dataset.color);
+        });
+
+        // --- GAME 2: MEMORY MATCH ---
+        const memory = {
+            grid: document.getElementById('memory-grid'),
+            movesDisplay: document.getElementById('memory-moves'),
+            status: document.getElementById('memory-status'),
+            cards: [
+                'https://ignitesms.com/media/siri1.jpeg', 
+                'https://ignitesms.com/media/siri2.jpeg',
+                'https://ignitesms.com/media/siri3.jpeg',
+                'https://ignitesms.com/media/siri4.jpeg'
+            ],
+            flippedCards: [],
+            matchedPairs: 0,
+            moves: 0,
+            canClick: true,
+            
+            start() {
+                document.getElementById('start-memory').style.display = 'none';
+                this.matchedPairs = 0;
+                this.moves = 0;
+                this.movesDisplay.textContent = '0';
+                this.grid.innerHTML = '';
+                const gameCards = [...this.cards, ...this.cards]; // Duplicate to create pairs
+                gameCards.sort(() => 0.5 - Math.random()); // Shuffle
+                
+                gameCards.forEach(imgSrc => {
+                    const card = document.createElement('div');
+                    card.classList.add('memory-card');
+                    card.dataset.src = imgSrc;
+                    card.innerHTML = `
+                        <div class="card-face card-front">?</div>
+                        <div class="card-face card-back"><img src="${imgSrc}" alt="Memory Card Image"></div>
+                    `;
+                    this.grid.appendChild(card);
+                });
+            },
+            flipCard(card) {
+                if (!this.canClick || card.classList.contains('flipped') || this.flippedCards.length >= 2) return;
+                card.classList.add('flipped');
+                this.flippedCards.push(card);
+                if (this.flippedCards.length === 2) {
+                    this.moves++;
+                    this.movesDisplay.textContent = this.moves;
+                    this.checkForMatch();
+                }
+            },
+            checkForMatch() {
+                this.canClick = false;
+                const [card1, card2] = this.flippedCards;
+                if (card1.dataset.src === card2.dataset.src) {
+                    setTimeout(() => {
+                        card1.classList.add('matched');
+                        card2.classList.add('matched');
+                        this.matchedPairs++;
+                        this.flippedCards = [];
+                        this.canClick = true;
+                        if (this.matchedPairs === this.cards.length) this.win();
+                    }, 500);
+                } else {
+                    setTimeout(() => {
+                        card1.classList.remove('flipped');
+                        card2.classList.remove('flipped');
+                        this.flippedCards = [];
+                        this.canClick = true;
+                    }, 1000);
+                }
+            },
+            win() {
+                this.status.innerHTML = 'Room Decorated!';
+                 const banner = document.createElement('div');
+                 banner.className = 'birthday-banner';
+                 banner.textContent = "Happy Birthday!";
+                 decorContainer.appendChild(banner);
+                setTimeout(() => goToChapter(4), 1500);
+            }
+        };
+        document.getElementById('memory-grid').addEventListener('click', e => {
+            const card = e.target.closest('.memory-card');
+            if (card) memory.flipCard(card);
+        });
+        
+        // --- GAME 3: BLOW OUT CANDLES ---
+        const blowoutGame = {
+            status: document.getElementById('blowout-status'),
+            meter: document.getElementById('breath-meter'),
+            button: document.getElementById('blow-button'),
+            power: 0,
+            gameTimer: null,
+            isRunning: false,
+
+            start() {
+                this.power = 0;
+                this.meter.style.width = '0%';
+                this.status.textContent = 'Make a wish! Click the button as fast as you can!';
+                this.button.disabled = false;
+                this.isRunning = true;
+
+                if (this.gameTimer) clearTimeout(this.gameTimer);
+                this.gameTimer = setTimeout(() => this.end(), 5000); // 5 seconds to win
+            },
+
+            click() {
+                if (!this.isRunning) return;
+                this.power += 5; // Each click adds 5% to the meter (was 2.5)
+                this.meter.style.width = `${Math.min(this.power, 100)}%`;
+
+                if (this.power >= 100) {
+                    this.win();
+                }
+            },
+
+            end() {
+                this.isRunning = false;
+                if (this.power < 100) {
+                    this.button.disabled = true;
+                    this.status.textContent = 'Not enough breath! Try again.';
+                    setTimeout(() => this.start(), 2000);
+                }
+            },
+
+            win() {
+                if (!this.isRunning) return;
+                if (this.gameTimer) clearTimeout(this.gameTimer);
+                this.isRunning = false;
+                this.button.disabled = true;
+                this.status.textContent = 'You did it!';
+                document.querySelectorAll('#chapter-7 .candle').forEach(c => c.classList.add('out'));
+                // Play the song one last time on win, before loop continues
+                playHappyBirthday(); 
+                document.getElementById('cake-container-3').innerHTML = document.getElementById('cake-container-2').innerHTML;
+                setTimeout(() => goToChapter(8), 2000);
+            }
+        };
+
+
+        // --- GENERAL ACTIONS & CHAPTERS ---
+        const actions = {
+            'start-adventure': () => goToChapter(1),
+            'start-simon': () => simon.start(),
+            'start-memory': () => memory.start(),
+            'blow-candle-click': () => blowoutGame.click(),
+            music: () => { 
+                if (musicLoopTimeout) clearTimeout(musicLoopTimeout);
+                playHappyBirthdayLoop(); 
+                goToChapter(3); 
+            },
+            balloons: () => {
+                createBalloons();
+                createConfettiBurst();
+                if (fireworksInterval) clearInterval(fireworksInterval);
+                fireworksInterval = setInterval(createFirework, 1200); // Increased frequency
+                goToChapter(5);
+            },
+            'solve-riddle': () => {
+                const answer = document.getElementById('riddle-input').value.toLowerCase();
+                if (answer.includes('cake')) {
+                    goToChapter(6);
+                } else {
+                    document.getElementById('riddle-input').value = 'Nope, try again!';
+                }
+            },
+            candles: () => {
+                document.getElementById('cake-container').innerHTML = '<div id="cake-graphic">🎂</div>';
+                document.getElementById('cake-container-2').innerHTML = document.getElementById('cake-container').innerHTML + '<div id="candle1" class="candle">🕯️</div><div id="candle2" class="candle">🕯️</div>';
+                goToChapter(7);
+            },
+        };
+
+        adventureContainer.addEventListener('click', e => {
+            const target = e.target.closest('[data-action]');
+            if (target) actions[target.dataset.action]?.();
+        });
+        
+        // --- Draggable Knife Logic ---
+        const knife = document.getElementById('knife');
+        let isDragging = false;
+        knife.addEventListener('mousedown', () => { isDragging = true; });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                knife.style.left = `${e.clientX - 30}px`;
+                knife.style.top = `${e.clientY - 30}px`;
+                // Check if knife is over cake to trigger cut
+                const cake = document.querySelector('#chapter-8 #cake-graphic');
+                if (cake) {
+                    const cakeRect = cake.getBoundingClientRect();
+                    if (e.clientX > cakeRect.left && e.clientX < cakeRect.right && e.clientY > cakeRect.top && e.clientY < cakeRect.bottom) {
+                        isDragging = false;
+                        knife.style.display = 'none';
+                        const slice = document.createElement('div');
+                        slice.className = 'absolute text-7xl';
+                        slice.innerHTML = '🍰';
+                        slice.style.transform = 'translate(100px, 20px) rotate(15deg)';
+                        document.getElementById('cake-container-3').appendChild(slice);
+                        setTimeout(() => {
+                           if(fireworksInterval) clearInterval(fireworksInterval); 
+                           goToChapter(9);
+                        }, 1500);
+                    }
+                }
+            }
+        });
+
+    });
+    </script>
+</body>
+</html>
+
